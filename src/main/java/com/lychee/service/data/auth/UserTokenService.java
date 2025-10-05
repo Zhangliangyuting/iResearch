@@ -1,0 +1,18 @@
+package com.lychee.service.data.auth;
+
+import com.lychee.domain.auth.UserToken;
+
+public interface UserTokenService {
+
+    UserToken findByUserId(Long userId);
+
+    Boolean saveUserToken(UserToken userToken);
+
+    Boolean deleteUserTokenByUserId(Long userId);
+
+    Boolean updateExpiresAt(Long userId, Long expiresAt);
+
+    Boolean updateAccessToken(Long userId, String accessToken);
+
+    Boolean updateRefreshToken(Long userId, String refreshToken);
+}

@@ -1,0 +1,87 @@
+version: '3.8'
+
+services:
+
+  mysql:
+    image: mysql:8.0
+    ports:
+      - "3307:3306"
+    restart: always
+    container_name: mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: 123456
+      MYSQL_DATABASE: iresearch
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+    restart: always
+    container_name: redis
+    volumes:
+      - redis-data:/data
+
+  zookeeper:
+    image: bitnami/zookeeper:3.8
+    container_name: zookeeper
+    environment:
+      - ALLOW_ANONYMOUS_LOGIN=yes
+
+  kafka:
+    image: bitnami/kafka:3
+    container_name: kafka
+    ports:
+      - "9092:9092"
+    environment:
+      - KAFKA_CFG_ZOOKEEPER_CONNECT=zookeeper:2181
+      - KAFKA_CFG_LISTENERS=PLAINTEXT://:9092,DOCKER://:29092
+      - KAFKA_CFG_ADVERTISED_LISTENERS=PLAINTEXT://192.168.1.8:9092,DOCKER://kafka:29092
+      - KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP=PLAINTEXT:PLAINTEXT,DOCKER:PLAINTEXT
+      - KAFKA_CFG_INTER_BROKER_LISTENER_NAME=DOCKER
+      - ALLOW_PLAINTEXT_LISTENER=yes
+    depends_on:
+      - zookeeper
+
+  elasticsearch:
+    image: elasticsearch:8.7.1
+    ports:
+      - "9200:9200"
+    container_name: elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+
+  iresearch-backend:
+    build:
+      context: ./backend/iresearch
+      dockerfile: ../Dockerfile
+    container_name: iresearch
+    depends_on:
+      - mysql
+      - redis
+      - kafka
+      - elasticsearch
+
+  nginx:
+    image: nginx:latest
+    container_name: nginx
+    depends_on:
+      - iresearch-backend
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: always
+
+volumes:
+  mysql-data:
+  redis-data:
+  es-data:
+  kafka-data:
+
+
